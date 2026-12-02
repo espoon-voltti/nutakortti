@@ -156,7 +156,6 @@ jobs:
           for result in scan-results/env-prod-*.json; do
             name=$(basename "$result" .json)
             name=${name#env-prod-}
-            case "$name" in lockfile-*) continue ;; esac
             jq --arg commit "$PRODUCTION_COMMIT" -f voltti-tracker/summarize-trivy.jq "$result" > "$directory/$name.json"
           done
 
