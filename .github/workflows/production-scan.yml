@@ -7,8 +7,8 @@ on:
     paths:
       - .github/workflows/production-scan.yml
 
-# Findings go only to Slack and, in private repositories, to the run summary:
-# run pages and logs of a public repository are visible to anyone.
+# Findings go only to Slack, to the private voltti-tracker repository and, in private
+# repositories, to the run summary: run pages and logs of a public repository are visible to anyone.
 
 env:
   AWS_REGION: eu-west-1
@@ -139,3 +139,36 @@ jobs:
         run: |
           curl --silent --show-error --fail --output /dev/null \
             -H 'Content-Type: application/json' --data @slack-payload.json "$SLACK_WEBHOOK_URL"
+
+      - name: Publish production findings to voltti-tracker
+        env:
+          VOLTTI_TRACKER_WRITE_TOKEN: ${{ secrets.VOLTTI_TRACKER_WRITE_TOKEN }}
+          PRODUCTION_COMMIT: ${{ steps.production.outputs.commit }}
+        run: |
+          # Pull requests from forks and from Dependabot run without secrets
+          if [ -z "$VOLTTI_TRACKER_WRITE_TOKEN" ]; then
+            echo "No token for voltti-tracker, nothing published"
+            exit 0
+          fi
+          git clone --quiet "https://x-access-token:$VOLTTI_TRACKER_WRITE_TOKEN@github.com/espoon-voltti/voltti-tracker.git"
+          directory="voltti-tracker/scans/${GITHUB_REPOSITORY#*/}"
+          rm -rf "$directory" && mkdir -p "$directory"
+          for result in scan-results/env-prod-*.json; do
+            name=$(basename "$result" .json)
+            name=${name#env-prod-}
+            case "$name" in lockfile-*) continue ;; esac
+            jq --arg commit "$PRODUCTION_COMMIT" -f voltti-tracker/summarize-trivy.jq "$result" > "$directory/$name.json"
+          done
+
+          cd voltti-tracker
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scans
+          git commit --quiet -m "Update scan results of ${GITHUB_REPOSITORY#*/}"
+          # The other services publish at the same time, so a push can lose the race
+          for attempt in 1 2 3 4 5; do
+            if git push --quiet; then exit 0; fi
+            sleep $((attempt * 5))
+            git pull --quiet --rebase
+          done
+          exit 1
