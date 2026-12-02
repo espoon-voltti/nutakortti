@@ -22,3 +22,5 @@ ARG build=none
 ARG commit=none
 ENV APP_BUILD="$build" \
     APP_COMMIT="$commit"
+LABEL fi.espoo.build="$build" \
+      fi.espoo.commit="$commit"

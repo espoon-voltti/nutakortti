@@ -59,6 +59,8 @@ jobs:
           path: .
           build-args: |
             CACHE_BUST=${{ needs.cache-bust.outputs.cache-bust }}
+            build=${{ github.run_number }}
+            commit=${{ github.sha }}
 
   proxy:
     runs-on: ubuntu-latest

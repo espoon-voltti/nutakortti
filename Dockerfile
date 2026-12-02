@@ -44,5 +44,13 @@ COPY --from=build /backend/public ./public
 COPY --from=build /backend/public-admin ./public-admin
 COPY --from=build /backend/certs ./certs
 
+# These are used for tracing the image to the commit and build from which the image has been built.
+ARG build=none
+ARG commit=none
+ENV APP_BUILD="$build" \
+    APP_COMMIT="$commit"
+LABEL fi.espoo.build="$build" \
+      fi.espoo.commit="$commit"
+
 EXPOSE 3000
 CMD ["node", "dist/main"]
