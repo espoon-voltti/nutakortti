@@ -63,6 +63,11 @@ jobs:
         run: |
           commit=$(jq -r '.Metadata.ImageConfig.config.Labels["fi.espoo.commit"] // empty' scan-results/env-prod-*.json | sort -u | head -1)
           if [ -z "$commit" ]; then
+            # Publishing tags the image of a commit as env-prod, so both tags are on the same image.
+            commit=$(aws ecr describe-images --repository-name "${IMAGES%% *}" --image-ids imageTag=env-prod \
+              --query 'imageDetails[0].imageTags' --output json | jq -r '.[] | select(test("^[0-9a-f]{40}$"))' | head -1)
+          fi
+          if [ -z "$commit" ]; then
             commit=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -f environment="$PRODUCTION_ENVIRONMENT" -f query='
               query($owner: String!, $name: String!, $environment: String!) {
                 repository(owner: $owner, name: $name) {
@@ -156,7 +161,6 @@ jobs:
           for result in scan-results/env-prod-*.json; do
             name=$(basename "$result" .json)
             name=${name#env-prod-}
-            case "$name" in lockfile-*) continue ;; esac
             jq --arg commit "$PRODUCTION_COMMIT" -f voltti-tracker/summarize-trivy.jq "$result" > "$directory/$name.json"
           done
 
