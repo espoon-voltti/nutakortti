@@ -64,8 +64,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@babel/parser": "8.1.5",
-    "@babel/types": "8.1.5",
+    "@babel/parser": "8.1.6",
+    "@babel/types": "8.1.6",
     "@compodoc/compodoc": "2.0.0",
     "@nestjs/cli": "11.0.24",
     "@nestjs/schematics": "11.1.0",
