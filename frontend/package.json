@@ -55,7 +55,7 @@
     "ajv": "8.20.0"
   },
   "overrides": {
-    "underscore": "1.13.8",
+    "underscore": "1.13.9",
     "serialize-javascript": "7.1.5",
     "resolve-url-loader": "5.0.0",
     "@svgr/plugin-svgo": {
